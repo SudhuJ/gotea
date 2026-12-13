@@ -1,0 +1,12 @@
+[
+  {"id": "c01", "name": "Sample Candidate A", "title": "Backend Engineer", "years": 5, "location": "Hyderabad", "skills": ["go", "kubernetes", "postgres", "grpc"], "summary": "Built payment microservices in Go; runs services on Kubernetes."},
+  {"id": "c02", "name": "Sample Candidate B", "title": "ML Engineer", "years": 3, "location": "Bengaluru", "skills": ["python", "pytorch", "lora", "huggingface"], "summary": "Fine-tuned 7B models with LoRA for document classification."},
+  {"id": "c03", "name": "Sample Candidate C", "title": "Data Scientist", "years": 2, "location": "Hyderabad", "skills": ["python", "xgboost", "sql", "pandas"], "summary": "Churn and ranking models with gradient boosting."},
+  {"id": "c04", "name": "Sample Candidate D", "title": "Platform Engineer", "years": 7, "location": "Pune", "skills": ["go", "kubernetes", "terraform", "aws"], "summary": "Owns the internal developer platform and CI."},
+  {"id": "c05", "name": "Sample Candidate E", "title": "AI Engineer", "years": 2, "location": "Hyderabad", "skills": ["python", "langgraph", "rag", "faiss", "mcp"], "summary": "Shipped a RAG assistant over support tickets; built MCP tools."},
+  {"id": "c06", "name": "Sample Candidate F", "title": "Frontend Engineer", "years": 4, "location": "Remote", "skills": ["typescript", "react", "node"], "summary": "Design systems and web performance."},
+  {"id": "c07", "name": "Sample Candidate G", "title": "Backend Engineer", "years": 2, "location": "Chennai", "skills": ["go", "postgres", "redis"], "summary": "APIs and caching layers in Go."},
+  {"id": "c08", "name": "Sample Candidate H", "title": "Research Engineer", "years": 6, "location": "Bengaluru", "skills": ["python", "pytorch", "dpo", "rlhf", "trl"], "summary": "Preference tuning and evaluation of LLMs."},
+  {"id": "c09", "name": "Sample Candidate I", "title": "SRE", "years": 4, "location": "Hyderabad", "skills": ["kubernetes", "prometheus", "go", "linux"], "summary": "On-call lead; wrote Kubernetes operators in Go."},
+  {"id": "c10", "name": "Sample Candidate J", "title": "ML Engineer", "years": 1, "location": "Hyderabad", "skills": ["python", "scikit-learn", "sql"], "summary": "Classical ML for demand forecasting."}
+]

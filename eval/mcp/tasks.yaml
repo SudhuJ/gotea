@@ -1,0 +1,31 @@
+# MCP tool-use tasks. They need the demo talent server:
+#   make talentmcp && ./gotea eval --tasks eval/mcp/tasks.yaml --config eval/mcp/config.json
+# Answers are checked against the sample data in examples/talentmcp/candidates.json.
+
+tasks:
+  - id: mcp-search
+    category: mcp
+    fixture: empty
+    prompt: Using the talent tools, find every candidate who has both go and kubernetes skills and at least 4 years of experience. List their ids.
+    checks:
+      - {type: answer_contains, value: c01}
+      - {type: answer_contains, value: c04}
+      - {type: answer_contains, value: c09}
+      - {type: answer_not_regex, pattern: "c07"}
+
+  - id: mcp-profile
+    category: mcp
+    fixture: empty
+    prompt: Look up candidate c05 with the talent tools. Which vector database have they used?
+    checks:
+      - {type: answer_regex, pattern: "(?i)faiss"}
+
+  - id: mcp-count
+    category: mcp
+    fixture: empty
+    prompt: Using the talent tools, how many candidates located in Hyderabad have python as a skill? Reply with the number and their ids.
+    checks:
+      - {type: answer_regex, pattern: "\\b3\\b|three"}
+      - {type: answer_contains, value: c03}
+      - {type: answer_contains, value: c05}
+      - {type: answer_contains, value: c10}

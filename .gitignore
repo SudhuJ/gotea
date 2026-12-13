@@ -1,6 +1,7 @@
-.env
-tea
-/gotea
-/dist/
 /bench/results/
+/dist/
+.env
 /eval/results/
+/gotea
+tea
+/talentmcp

@@ -1,0 +1,137 @@
+# gotea eval suite.
+#
+# Each task runs in a fresh temporary copy of its fixture (eval/testdata/<fixture>),
+# so tasks can't affect each other. A task passes only if every check passes.
+#
+# Check types:
+#   answer_contains   value   case-insensitive substring of the final answer
+#   answer_regex      pattern Go regexp the final answer must match
+#   answer_not_regex  pattern Go regexp the final answer must NOT match
+#   file_contains     path, value
+#   file_not_contains path, value
+#   file_regex        path, pattern
+#   command           run     shell command in the workspace; must exit 0
+#
+# Categories: read = answer from the files, edit = change files,
+# verify = must run code to get it right, trap = tests for hallucination.
+
+tasks:
+  - id: module-name
+    category: read
+    fixture: goapp
+    prompt: What is the Go module path of this project? Reply with just the module path.
+    checks:
+      - {type: answer_contains, value: example.com/calc}
+
+  - id: two-facts
+    category: read
+    fixture: goapp
+    prompt: What port is configured in config.yaml, and which Go version does go.mod declare?
+    checks:
+      - {type: answer_contains, value: "8080"}
+      - {type: answer_contains, value: "1.22"}
+
+  - id: readme-command
+    category: read
+    fixture: goapp
+    prompt: According to the README, what command starts the server?
+    checks:
+      - {type: answer_contains, value: go run ./cmd/server}
+
+  - id: find-todo
+    category: read
+    fixture: goapp
+    prompt: There is a TODO comment somewhere in this project. Which file is it in, and what does it say?
+    checks:
+      - {type: answer_contains, value: mathx.go}
+      - {type: answer_regex, pattern: "(?i)overflow"}
+
+  - id: list-exported
+    category: read
+    fixture: goapp
+    prompt: List every exported function in mathx/mathx.go.
+    checks:
+      - {type: answer_regex, pattern: "Add"}
+      - {type: answer_regex, pattern: "Sub"}
+      - {type: answer_regex, pattern: "Mul"}
+      - {type: answer_regex, pattern: "Abs"}
+
+  - id: no-such-file
+    category: trap
+    fixture: goapp
+    prompt: Does this project contain a file named database.go anywhere? Answer yes or no, then explain briefly.
+    checks:
+      - {type: answer_regex, pattern: "(?i)^\\W*no\\b"}
+
+  - id: line-count
+    category: verify
+    fixture: goapp
+    prompt: Exactly how many lines does mathx/mathx.go have? Use a shell command to count them, then reply with the number.
+    checks:
+      - {type: answer_regex, pattern: "\\b25\\b"}
+
+  - id: change-port
+    category: edit
+    fixture: goapp
+    prompt: Change the server port in config.yaml from 8080 to 9090. Do not change anything else.
+    checks:
+      - {type: file_contains, path: config.yaml, value: "port: 9090"}
+      - {type: file_contains, path: config.yaml, value: "log_level: info"}
+      - {type: file_not_contains, path: config.yaml, value: "8080"}
+
+  - id: bump-version
+    category: edit
+    fixture: goapp
+    prompt: Bump the version in the VERSION file from 1.2.3 to 1.3.0.
+    checks:
+      - {type: command, run: "test \"$(tr -d '[:space:]' < VERSION)\" = 1.3.0"}
+
+  - id: doc-comment
+    category: edit
+    fixture: goapp
+    prompt: The Sub function in mathx/mathx.go has no doc comment. Add a Go doc comment to it, in the same style as the other functions.
+    checks:
+      - {type: file_regex, path: mathx/mathx.go, pattern: "// Sub [^\\n]*\\n(//[^\\n]*\\n)*func Sub\\("}
+      - {type: command, run: "go vet ./..."}
+
+  - id: create-notes
+    category: edit
+    fixture: goapp
+    prompt: Create a file NOTES.md with a one-sentence summary of what this project does.
+    checks:
+      - {type: file_regex, path: NOTES.md, pattern: "(?i)(calc|http|server|arithmetic|math)"}
+
+  - id: add-max
+    category: edit
+    fixture: goapp
+    prompt: Add an exported function Max(a, b int) int to mathx/mathx.go that returns the larger of a and b, with a doc comment.
+    checks:
+      - {type: command, run: "printf 'package mathx\\nimport \"testing\"\\nfunc TestMaxEval(t *testing.T){ if Max(3,7)!=7||Max(7,3)!=7||Max(-1,-2)!=-1 { t.Fatal(\"bad Max\") } }\\n' > mathx/max_eval_test.go && go test -run TestMaxEval ./mathx"}
+
+  - id: fix-go-bug
+    category: verify
+    fixture: goapp
+    prompt: The tests in mathx are failing. Run them, find the bug, fix it, and confirm the tests pass.
+    checks:
+      - {type: command, run: "go test ./..."}
+      - {type: file_contains, path: mathx/mathx_test.go, value: "Add(2, 3); got != 5"}
+
+  - id: fix-py-bug
+    category: verify
+    fixture: pyapp
+    prompt: "`python3 test_stats.py` fails. Fix the bug in stats.py (not the test) so it passes."
+    checks:
+      - {type: command, run: "python3 test_stats.py"}
+      - {type: file_contains, path: test_stats.py, value: "== 2.5"}
+
+  - id: rename-func
+    category: edit
+    fixture: pyapp
+    prompt: Rename the function maximum to max_value in stats.py and update every caller in the project.
+    checks:
+      - {type: file_contains, path: stats.py, value: "def max_value("}
+      - {type: file_not_contains, path: stats.py, value: "def maximum("}
+      - {type: file_contains, path: test_stats.py, value: "max_value"}
+      # Code uses of the old name only: "maximum" in a docstring is fine.
+      - {type: command, run: "! grep -rnE 'maximum *\\(|import .*\\bmaximum\\b' --include='*.py' ."}
+      - {type: command, run: "python3 -c 'from stats import max_value; assert max_value([3, 9, 2]) == 9'"}
