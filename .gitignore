@@ -1,1 +1,6 @@
 .env
+tea
+/gotea
+/dist/
+/bench/results/
+/eval/results/

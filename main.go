@@ -9,9 +9,10 @@ import (
 	"fmt"
 	"os"
 
+	// "github.com/charmbracelet/openai-go"
+	"github.com/invopop/jsonschema"
 	"github.com/openai/openai-go"
 	"github.com/openai/openai-go/option"
-	"github.com/invopop/jsonschema"
 )
 
 type Agent struct {
@@ -54,7 +55,7 @@ func main() {
 		}
 		return scanner.Text(), true
 	}
-	tools := []ToolDefinition{}
+	tools := []ToolDefinition{ReadFileDefinition}
 	agent := NewAgent(client, getUserMessage, model, tools)
 	err := agent.Run(context.TODO())
 	if err != nil {
@@ -65,7 +66,17 @@ func main() {
 func (a *Agent) Run(ctx context.Context) error {
 	conversation := []openai.ChatCompletionMessageParamUnion{}
 	fmt.Printf("Chat with %s (use 'Ctrl-C' to quit)\n", a.model)
+	readUserInput := true
 	for {
+		if readUserInput {
+			fmt.Print("\\u001b[94mYou\\u001b[0m: ")
+			userInput, ok := a.getUserMessage()
+			if !ok {
+				break
+			}
+			userMessage := openai.UserMessage(openai.NewTextBlock(userInput))
+			conversation = append(conversation, userMessage)
+		}
 		fmt.Print("\u001b[94mYou\u001b[0m: ")
 		userInput, ok := a.getUserMessage()
 		if !ok {
@@ -81,6 +92,9 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 	return nil
 }
+
+
+
 
 type ToolDefinition struct {
 	Name string
@@ -108,6 +122,7 @@ func (a *Agent) runInference(ctx context.Context, conversation []openai.ChatComp
 	if err != nil {
 		return openai.ChatCompletionMessage{}, err
 	}
+	fmt.Printf("Response Finished: %s\n", resp.Choices[0].FinishReason)
 	return resp.Choices[0].Message, nil
 }
 
@@ -119,7 +134,7 @@ var ReadFileDefinition = ToolDefinition{
 }
 
 type ReadFileInput struct {
-	Path string 'json:"path" jsonschema_description:"The relative path of a file in the working directory"'
+	Path string `json:"path" jsonschema_description:"The relative path of a file in the working directory"`
 }
 
 var ReadFileInputSchema = GenerateSchema[ReadFileInput]()
@@ -137,14 +152,20 @@ func ReadFile(input json.RawMessage) (string, error) {
 	return string(content), nil
 }
 
-func GenerateSchema[T any] () openai.ToolINputSchemeParam {
+func GenerateSchema[T any] () openai.FunctionParameters {
 	reflector := jsonschema.Reflector{
 		AllowAdditionalProperties: false,
 		DoNotReference: true,
 	}
 	var v T
-	scheme := reflector.Reflect(v)
-	return openai.ToolInputSchemaParam{
-		Properties: schema.Properties,
+	schema := reflector.Reflect(v)
+	b, err := json.Marshal(schema)
+	if err != nil {
+		panic(err)
 	}
+	var params openai.FunctionParameters
+	if err := json.Unmarshal(b, &params); err != nil {
+		panic(err)
+	}
+	return params
 }
